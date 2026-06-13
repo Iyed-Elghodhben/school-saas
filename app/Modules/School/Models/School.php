@@ -2,13 +2,20 @@
 
 namespace App\Modules\School\Models;
 
+use Database\Factories\SchoolFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class School extends Model
 {
-    use SoftDeletes;
+    use HasFactory, SoftDeletes;
+
+    protected static function newFactory(): SchoolFactory
+    {
+        return SchoolFactory::new();
+    }
 
     protected $fillable = [
         'name',
