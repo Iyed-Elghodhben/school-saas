@@ -48,6 +48,15 @@
 - [x] SchoolTenantMiddleware alias `school.tenant` registered in bootstrap/app.php
 - [x] **All tests passed live**: CRUD students, enroll, list, status update, duplicate rejection
 
+### Stage 3 — Tests PHPUnit (13/06/2026) ✅
+- [x] 5 Factories créées: SchoolFactory, UserFactory (étendu), AcademicYearFactory, StudentFactory, EnrollmentFactory
+- [x] HasFactory + newFactory() sur tous les modèles modules (namespace non-standard)
+- [x] phpunit.xml: APP_URL=http://localhost (fix routes subdirectory en tests)
+- [x] AcademicYearTest: 8 tests (list, create, current-year logic, validation, tenancy, roles)
+- [x] StudentTest: 16 tests (CRUD complet, rôles, recherche, filtre genre, tenancy, soft delete)
+- [x] EnrollmentTest: 12 tests (enroll, list relations, status, doublons, tenancy, validation)
+- [x] **36 tests — 97 assertions — 3.2s — TOUT VERT** ✅
+
 ### Stage 4 — Finance Module
 - [ ] Migration `fee_structures` table
 - [ ] Migration `payments` table
@@ -72,4 +81,4 @@
 
 ---
 
-*Dernière mise à jour: 13/06/2026 — Stage 2 terminé*
+*Dernière mise à jour: 13/06/2026 — Stage 3 + Tests terminés*

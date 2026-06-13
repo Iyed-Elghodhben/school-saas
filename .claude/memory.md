@@ -2,13 +2,14 @@
 
 ## 📊 ÉTAT GLOBAL DU PROJET (13/06/2026)
 
-### school-saas 🟢 EN COURS - PHASE ARCHITECTURE
-- **Status**: Skeleton modulaire créé, base de données non encore connectée
+### school-saas 🟢 EN COURS - STAGE 4 À VENIR
+- **Status**: Stage 1+2+3 terminés — Enrollment API + Tests 36/36 ✅
 - **Stack**: Laravel 12 + Vue 3 SPA (séparé) + Tailwind CSS
 - **PHP**: 8.2.29 via WAMP64
 - **Location**: `C:\wamp64\www\school-saas`
 - **URL locale**: `http://localhost/school-saas/public`
-- **DB**: MySQL (school_saas) — ✅ Créée + migrations OK + seed OK
+- **DB**: MySQL (school_saas) — ✅ Migrations: users, schools, academic_years, students, enrollments
+- **Git**: master branch, 3 commits (init → Stage 2 → Stage 3 → Stage 3 tests)
 
 ---
 
@@ -169,14 +170,22 @@ JWT_SECRET=[généré]
 - cmd.exe echo crée JSON invalide → écriture fichiers depuis WSL
 - WSL curl ne peut pas atteindre localhost Windows → PowerShell scripts
 
-**Prochaine étape**: Stage 3 — Module Enrollment (students + enrollments tables, CRUD API)
+**Session 13/06/2026 (suite) — Stage 3 + Tests**:
+- ✅ Module Enrollment complet: academic_years, students, enrollments tables
+- ✅ 14 endpoints API opérationnels, testés live avec PowerShell
+- ✅ SchoolTenantMiddleware alias `school.tenant` enregistré dans bootstrap/app.php
+- ✅ 5 Factories (School, User étendu, AcademicYear, Student, Enrollment)
+- ✅ 36 tests PHPUnit — 97 assertions — 100% VERT
+- ✅ Fix critique découvert: APP_URL subdirectory cause 404 en tests (résolu via phpunit.xml)
+- ✅ Fix: Enrollment.status null après create (résolu via $attributes default sur le modèle)
+- ✅ 2 commits: `a24bcf5` (feat enrollment), `8801f77` (test enrollment)
+
+**Prochaine étape**: Stage 4 — Finance Module
 
 ---
 
 ## 🚀 PROCHAINES PRIORITÉS
 
-- [ ] Créer base de données `school_saas` dans WAMP MySQL
-- [ ] Lancer les migrations de base
-- [ ] Construire Common module: User model + JWT login + tenancy middleware
-- [ ] Créer table `schools` avec isolation multi-tenant
-- [ ] Premier endpoint API testé avec Postman/curl
+- [ ] Stage 4: Finance Module (fee_structures, payments, relance impayés, export Excel)
+- [ ] Stage 5: Frontend Vue 3 SPA
+- [ ] Stage 6: Communication (WhatsApp/Twilio)

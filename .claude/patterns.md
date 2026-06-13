@@ -268,4 +268,64 @@ public function boot(): void
 
 ---
 
-*Dernière mise à jour: 13/06/2026 — Stage 2 terminé*
+---
+
+## 🧪 Tests PHPUnit — Patterns Découverts
+
+### ⚠️ APP_URL subdirectory casse les routes en tests
+L'APP_URL en production contient un sous-dossier: `http://localhost/school-saas/public`.
+En tests, `$this->getJson('/v1/students')` construit l'URL avec ce chemin complet → route non trouvée.
+**Fix**: Ajouter dans `phpunit.xml` :
+```xml
+<env name="APP_URL" value="http://localhost"/>
+```
+
+### ⚠️ HasFactory sur modèles dans App\Modules\*
+Laravel auto-découvre les factories depuis le namespace:
+`App\Modules\School\Models\School` → cherche `Database\Factories\Modules\School\Models\SchoolFactory`
+Notre factory est à `Database\Factories\SchoolFactory` → NOT FOUND.
+**Fix**: Surcharger `newFactory()` dans chaque modèle module:
+```php
+protected static function newFactory(): SchoolFactory
+{
+    return SchoolFactory::new();
+}
+```
+
+### ⚠️ Eloquent n'applique pas les défauts DB après create()
+`Enrollment::create([...])` sans passer `status` → `$model->status` est null en PHP
+même si la migration a `->default('pending')` (défaut DB-side, pas Eloquent-side).
+**Fix**: Ajouter sur le modèle:
+```php
+protected $attributes = ['status' => 'pending'];
+```
+
+### Pattern Test avec actingAs JWT
+Utiliser `actingAs($user, 'api')` — pas besoin de générer un vrai token JWT.
+JWT Guard vérifie `$this->user !== null` en premier → retourne l'user directement.
+```php
+$this->actingAs($director, 'api')
+    ->postJson('/v1/students', [...])
+    ->assertCreated();
+```
+
+### Pattern Factory pour modèles avec unicité
+Si la factory a un champ unique (ex: `name` dans academic_years avec unique school_id+name),
+utiliser `fake()->unique()->numberBetween()` pour garantir pas de collision dans le même test.
+```php
+$start = fake()->unique()->numberBetween(2018, 2035);
+'name' => "{$start}-" . ($start + 1),
+```
+
+### Exécuter les tests
+```bash
+# Tous les tests d'un dossier
+cmd.exe /c "cd C:\wamp64\www\school-saas && C:\wamp64\bin\php\php8.2.29\php.exe artisan test tests/Feature/Enrollment --no-coverage"
+
+# Un test spécifique
+cmd.exe /c "cd C:\wamp64\www\school-saas && C:\wamp64\bin\php\php8.2.29\php.exe artisan test --filter=test_director_can_create_student --no-coverage"
+```
+
+---
+
+*Dernière mise à jour: 13/06/2026 — Stage 3 + Tests terminés*
