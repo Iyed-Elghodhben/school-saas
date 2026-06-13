@@ -36,13 +36,17 @@
 
 ## 📋 Backlog (Non Démarré)
 
-### Stage 3 — Enrollment Module
-- [ ] Migration `students` table
-- [ ] Migration `enrollments` table
-- [ ] StudentController API (CRUD)
-- [ ] EnrollmentService
-- [ ] Validation Request classes
-- [ ] Tests Feature
+### Stage 3 — Enrollment Module (13/06/2026) ✅
+- [x] Migration `academic_years` table
+- [x] Migration `students` table
+- [x] Migration `enrollments` table
+- [x] Models: AcademicYear, Student, Enrollment (all with Global Scope tenancy)
+- [x] EnrollmentService — listStudents, createStudent, enroll, updateStatus
+- [x] Request classes: StoreStudentRequest, UpdateStudentRequest, StoreEnrollmentRequest, StoreAcademicYearRequest
+- [x] Controllers: AcademicYearController, StudentController, EnrollmentController
+- [x] Routes: 14 endpoints under `v1/` with auth:api + school.tenant middleware
+- [x] SchoolTenantMiddleware alias `school.tenant` registered in bootstrap/app.php
+- [x] **All tests passed live**: CRUD students, enroll, list, status update, duplicate rejection
 
 ### Stage 4 — Finance Module
 - [ ] Migration `fee_structures` table

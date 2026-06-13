@@ -24,7 +24,7 @@
 |--------|---------------|--------|
 | Common | Auth, JWT, Tenancy, Settings | 🟢 Auth + Tenancy opérationnels |
 | School | Profil école, année académique | 🟡 À construire |
-| Enrollment | Inscription élèves, documents | 🟡 À construire |
+| Enrollment | Inscription élèves, documents | 🟢 CRUD complet opérationnel |
 | Academic | Classes, emploi du temps, profs | 🟡 À construire |
 | Finance | Frais, paiements, factures | 🟡 À construire |
 | Attendance | Présences journalières | 🟡 À construire |
