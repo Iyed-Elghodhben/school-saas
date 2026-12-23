@@ -20,23 +20,27 @@
 - Auth: `tymon/jwt-auth ^2.3`
 - Chaque module est auto-découvert depuis `app/Modules/`
 
-### 8 Modules Créés
+### Modules Phase 1 (Spec §4.1)
 | Module | Responsabilité | Status |
 |--------|---------------|--------|
-| Common | Auth, JWT, Tenancy, Settings | 🟢 Auth + Tenancy opérationnels |
-| School | Profil école, année académique | 🟡 À construire |
-| Enrollment | Inscription élèves, documents | 🟢 CRUD complet opérationnel |
-| Academic | Classes, emploi du temps, profs | 🟡 À construire |
-| Finance | Frais, paiements, factures | 🟡 À construire |
-| Attendance | Présences journalières | 🟡 À construire |
-| Grades | Examens, bulletins | 🟡 À construire |
-| Communication | WhatsApp, SMS, portail parents | 🟡 À construire |
+| Common | Auth, JWT, Tenancy, Settings | 🟢 Opérationnel |
+| School | Profil école, année académique, staff | 🟢 Opérationnel |
+| Enrollment | Inscription élèves, documents, classes | 🟢 CRUD complet |
+| Finance | Frais, paiements, impayés, PDF reçus | 🟢 Opérationnel |
+| Academic | Classes & sections, emploi du temps, salles | 🟡 Stage 9–11 |
+| Attendance | Présences, absences, justificatifs, alertes | 🟡 Stage 12 |
+| Grades | Examens, notes, bulletins PDF, signatures | 🟡 Stage 13 |
+| Library | Catalogue, emprunts, retours, réservations | 🟡 Stage 14 |
+| Communication | Messagerie, annonces, WhatsApp, SMS, agenda | 🟡 Stage 15–16 |
+| Course (LMS) | Cours vidéo, upload chunked | 🔵 Phase 2 — hors périmètre Phase 1 |
 
-### Rôles Utilisateurs (4 rôles système)
+### Rôles Utilisateurs (6 rôles — Spec §7.3)
 | Rôle | Accès |
 |------|-------|
 | **Director** | Tout — gestion complète de l'école |
 | **Teacher** | Classes, notes, présences de ses élèves |
+| **Cashier** | Paiements, reçus, rapports financiers |
+| **Secretary** | Élèves, inscriptions, paiements (lecture) |
 | **Parent** | Lecture seule — notes, absences, frais de son enfant |
 | **Student** | Lecture seule — son propre bulletin et emploi du temps |
 
@@ -184,8 +188,49 @@ JWT_SECRET=[généré]
 
 ---
 
-## 🚀 PROCHAINES PRIORITÉS
+## 🚀 PROCHAINES PRIORITÉS (Spec §4.1/§5)
 
-- [ ] Stage 4: Finance Module (fee_structures, payments, relance impayés, export Excel)
-- [ ] Stage 5: Frontend Vue 3 SPA
-- [ ] Stage 6: Communication (WhatsApp/Twilio)
+### Stages complétés ✅
+1-4: Backend (Auth, School, Enrollment, Finance) | 5-6: Frontend SPA + Staff | 7: PDF | 8: Rôles cashier/secretary
+
+### Roadmap Phase 1 — à venir
+- [ ] **Stage 9**: Classes & Sections (Academic module)
+- [ ] **Stage 10**: Personnel complet (profils, contrats, congés, planning heures)
+- [ ] **Stage 11**: Emploi du Temps (drag-and-drop, conflits, PDF/iCal)
+- [ ] **Stage 12**: Absences & Présences (appel électronique, alertes WhatsApp, justificatifs)
+- [ ] **Stage 13**: Notes & Bulletins (saisie, moyennes pondérées, bulletins PDF)
+- [ ] **Stage 14**: Bibliothèque (catalogue, emprunts, alertes retard)
+- [ ] **Stage 15**: Portail Parents & Élèves (lecture seule, multi-enfants, messagerie)
+- [ ] **Stage 16**: Communication (messagerie interne, annonces, SMS/WhatsApp groupés)
+- [ ] **Stage 17**: Dashboards & Rapports avancés (KPIs, exports, audit trail)
+
+### Phase 2 (après validation Phase 1)
+- Application mobile native iOS/Android
+- Module Course / LMS (vidéo upload — architecture déjà dans patterns.md)
+- Intégrations paiement en ligne (Flouci / Konnect)
+
+### ⚠️ OUT OF SCOPE Phase 1 (Spec §4.2)
+Paie personnel | Comptabilité générale | LMS/e-learning | Mobile natif
+
+## 🎬 MODULE COURSE — ARCHITECTURE VALIDÉE (13/06/2026)
+
+### Tables (6)
+`courses`, `lessons`, `videos`, `video_upload_sessions`, `course_enrollments`, `lesson_progress`
+
+### Flow Upload
+1. `POST /v1/videos/upload/initiate` → session UUID + chunk_size (5MB)
+2. `PATCH /v1/videos/upload/{uuid}/chunk` × N → chunks 5MB séquentiels
+3. `HEAD /v1/videos/upload/{uuid}/offset` → resume si coupure réseau
+4. `POST /v1/videos/upload/{uuid}/complete` → fusionne chunks, dispatch `ProcessVideoJob`
+5. `GET /v1/videos/{id}` → polling status (processing→ready)
+6. `GET /v1/videos/{id}/stream` → Range requests pour lecteur HTML5
+
+### Driver Pattern
+- `VIDEO_DRIVER=local` → dev: fichier brut, status ready immédiatement
+- `VIDEO_DRIVER=bunny` → prod: Bunny Stream API, CDN HLS URL
+
+### Sécurité
+- Session ID = UUID (non-guessable)
+- MIME check + quota école (50GB défaut) à l'initiation
+- Streaming = enrollment check (403 si non inscrit)
+- Session expire après 24h

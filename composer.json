@@ -8,8 +8,10 @@
     "require": {
         "php": "^8.2",
         "artem-schander/l5-modular": "^2.1",
+        "barryvdh/laravel-dompdf": "*",
         "laravel/framework": "^12.0",
         "laravel/tinker": "^2.10.1",
+        "maatwebsite/excel": "*",
         "tymon/jwt-auth": "^2.3"
     },
     "require-dev": {

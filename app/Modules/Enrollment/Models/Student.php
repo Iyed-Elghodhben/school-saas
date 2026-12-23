@@ -6,6 +6,8 @@ use Database\Factories\StudentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Student extends Model
@@ -36,7 +38,7 @@ class Student extends Model
     {
         static::addGlobalScope('school', function ($query) {
             if (app()->has('current_school_id')) {
-                $query->where('school_id', app('current_school_id'));
+                $query->where('students.school_id', app('current_school_id'));
             }
         });
     }
@@ -44,6 +46,13 @@ class Student extends Model
     public function enrollments(): HasMany
     {
         return $this->hasMany(Enrollment::class);
+    }
+
+    public function parentUsers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'student_parents', 'student_id', 'parent_user_id')
+                    ->withPivot('relationship')
+                    ->withTimestamps();
     }
 
     public function fullName(): string

@@ -144,4 +144,103 @@
 
 ---
 
-*Dernière mise à jour: 13/06/2026 — Session architecture initiale*
+## 📋 Périmètre Officiel — Spec Fonctionnelle (14/06/2026)
+
+### IN SCOPE (Phase 1)
+> Réf. Spec §4.1
+
+| Module | Description |
+|--------|-------------|
+| Gestion élèves | Inscriptions, dossiers, classes, affectations |
+| Personnel | Enseignants, administratifs, surveillants, congés |
+| Emploi du temps | EDT drag-and-drop, conflits, export PDF/iCal |
+| Absences & présences | Appel électronique, alertes, justificatifs |
+| Notes & bulletins | Saisie, coefficients, moyennes, bulletins PDF |
+| Finance | Frais sco, paiements, impayés, reçus |
+| Bibliothèque | Catalogue, emprunts, retours, réservations |
+| Portail parents & élèves | Lecture seule, messagerie, notifications |
+| Communication | Messagerie interne, annonces, agenda, SMS |
+| Dashboards & rapports | KPIs, statistiques, exports PDF/Excel/CSV |
+| Ressources matérielles | Salles, équipements, réservations |
+
+### OUT OF SCOPE (Phase 1)
+> Réf. Spec §4.2 — Ne pas implémenter
+
+- ❌ Paie du personnel (module RH complet)
+- ❌ Comptabilité générale de l'établissement
+- ❌ Plateforme e-learning / LMS
+- ❌ Application mobile native iOS/Android
+
+### ⚠️ Conflit: Architecture Course/Video vs Spec
+L'architecture vidéo/LMS dans `patterns.md` et `decisions.md` a été explorée avant la formalisation du spec.
+**Le spec §4.2 confirme que le LMS est hors périmètre Phase 1.**
+Le module `Course` reste en Phase 2+ — ne pas l'implémenter avant que la Phase 1 soit complète et validée.
+
+### Rôles (Spec §7.3 vs Implémentation Actuelle)
+Spec définit: Super Admin, Directeur, Enseignant, Admin, Parent, Élève
+Implémentation actuelle: `director`, `teacher`, `parent`, `student`, `cashier`, `secretary`
+→ `cashier` et `secretary` correspondent au rôle `Admin` du spec
+→ `Super Admin` = rôle SaaS (multi-école) — à implémenter lors du backoffice SaaS
+
+---
+
+## 🎬 Video Upload & LMS (13/06/2026)
+
+### Décision: Chunked Upload Backend + Local Storage Dev / Bunny.net Prod
+**Contexte**: Ajouter une feature vidéo type Udemy — teacher upload, student watch
+**Options considérées**:
+1. ✅ **CHOISI**: Upload chunked vers backend → filesystem Laravel (dev) → Bunny.net (prod) via driver pattern
+2. ❌ **ÉCARTÉ**: Upload direct vers S3/Cloud (nécessite setup AWS en dev, ajoute complexité sans valeur pour MVP)
+3. ❌ **ÉCARTÉ**: Cloudflare Stream (plus cher que Bunny.net pour usage à faible volume)
+4. ❌ **ÉCARTÉ**: Upload complet non-chunked (bloque complètement si connexion coupée à 95%)
+
+**Justification**:
+- Bunny.net = CDN + HLS transcoding automatique + API simple + prix raisonnable (Phase 2)
+- Dev local = filesystem Laravel (identique côté logique, swap via `VIDEO_DRIVER=local|bunny` dans .env)
+- Chunked = resume si connexion coupée — critique pour des fichiers 1–5GB en Tunisie (réseau instable)
+- Pattern TUS-inspired = simple à implémenter sans dépendance externe
+
+**Impact**: Nouveau module `Course` avec 6 tables. Queue worker requis. Range requests pour streaming.
+
+---
+
+### Décision: Nouveau Module `Course` (pas intégré dans `Academic`)
+**Contexte**: Où placer la feature vidéo dans l'architecture modulaire existante
+**Options considérées**:
+1. ✅ **CHOISI**: Module `Course` séparé (`app/Modules/Course/`)
+2. ❌ **ÉCARTÉ**: Intégré dans `Academic` (Academic = classes + emploi du temps, scope LMS différent)
+3. ❌ **ÉCARTÉ**: Module `Video` seul (la vidéo sans cours n'a pas de sens métier)
+
+**Justification**:
+- Cours = concept LMS (Learning Management System) distinct de la gestion académique traditionnelle
+- Module séparé = peut être activé/désactivé par école indépendamment des autres modules
+- Architecture "broken system" : Finance peut être down, Course continue de fonctionner
+
+---
+
+### Décision: Pas de Transcoding en Dev (Simulation via Driver Pattern)
+**Contexte**: Transcoding multi-bitrate (360p/720p/1080p) nécessite ffmpeg ou service externe
+**Options considérées**:
+1. ✅ **CHOISI**: Dev = sauvegarder le fichier brut + mettre status 'ready' directement via `ProcessVideoJob`
+2. ❌ **ÉCARTÉ**: ffmpeg en local (installation complexe sur WAMP Windows, pas de valeur ajoutée pour dev)
+3. ❌ **ÉCARTÉ**: Bunny.net dès le dev (coût + configuration externe = friction inutile)
+
+**Justification**:
+- Dev = tester le flow complet upload→processing→watch sans transcoding réel
+- Prod = `ProcessVideoJob` délègue à `VideoProcessingService` qui appelle Bunny.net API
+- Découplage via `VIDEO_DRIVER` dans `.env` — aucune modification de code requise pour passer en prod
+
+---
+
+### Décision: Upload Session UUID (pas auto-increment)
+**Contexte**: Identifier les sessions d'upload
+**Choix**: UUID v4 pour `video_upload_sessions.id`
+
+**Justification**:
+- UUID = non-guessable → impossible de deviner une session d'un autre utilisateur
+- Auto-increment = session ID 42 → essayer 41, 43... = vecteur d'attaque évident
+- Cohérent avec les best practices sécurité (jamais exposer des IDs séquentiels dans des URLs de ressources sensibles)
+
+---
+
+*Dernière mise à jour: 13/06/2026 — Video Upload Architecture décidée*

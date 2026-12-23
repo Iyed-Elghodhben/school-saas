@@ -12,9 +12,13 @@ class SchoolTenantMiddleware
     {
         $user = auth()->user();
 
-        if ($user && $user->school_id) {
-            app()->instance('current_school_id', $user->school_id);
+        if (!$user || !$user->school_id) {
+            return response()->json([
+                'status' => ['code' => 403, 'message' => 'school_not_configured'],
+            ], 403);
         }
+
+        app()->instance('current_school_id', $user->school_id);
 
         return $next($request);
     }

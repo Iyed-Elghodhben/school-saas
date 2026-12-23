@@ -28,6 +28,15 @@ class EnrollmentService
         return AcademicYear::create(array_merge($data, ['school_id' => $schoolId]));
     }
 
+    public function setCurrentAcademicYear(int $id): AcademicYear
+    {
+        $schoolId = app('current_school_id');
+        AcademicYear::where('school_id', $schoolId)->update(['is_current' => false]);
+        $year = AcademicYear::findOrFail($id);
+        $year->update(['is_current' => true]);
+        return $year->fresh();
+    }
+
     // ── Students ──────────────────────────────────────────────────────────────
 
     public function listStudents(array $filters = []): LengthAwarePaginator

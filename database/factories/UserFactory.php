@@ -41,6 +41,16 @@ class UserFactory extends Factory
         return $this->state(['role' => 'parent']);
     }
 
+    public function cashier(): static
+    {
+        return $this->state(['role' => 'cashier']);
+    }
+
+    public function secretary(): static
+    {
+        return $this->state(['role' => 'secretary']);
+    }
+
     public function inactive(): static
     {
         return $this->state(['status' => 'inactive']);

@@ -8,8 +8,11 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth:api', 'school.tenant'])->prefix('v1')->group(function () {
 
     // Academic years
-    Route::get('academic-years',        [AcademicYearController::class, 'index']);
-    Route::post('academic-years',       [AcademicYearController::class, 'store']);
+    Route::get('academic-years',                        [AcademicYearController::class, 'index']);
+    Route::post('academic-years',                       [AcademicYearController::class, 'store']);
+    Route::patch('academic-years/{id}/set-current',     [AcademicYearController::class, 'setCurrent']);
+    Route::put('academic-years/{id}',                   [AcademicYearController::class, 'update']);
+    Route::delete('academic-years/{id}',                [AcademicYearController::class, 'destroy']);
 
     // Students
     Route::get('students',              [StudentController::class, 'index']);

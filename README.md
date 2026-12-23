@@ -1,59 +1,271 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# MadraSa — School Management SaaS
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Private school management platform built for Tunisian schools. Multi-tenant, API-first, with role-based access for directors, teachers, cashiers, secretaries, parents, and students.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Tech Stack
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Layer | Technology |
+|---|---|
+| Backend | Laravel 12, PHP 8.2+ |
+| Auth | JWT (tymon/jwt-auth 2.3) |
+| Database | MySQL 8.4 |
+| Frontend | Vue 3, Vite, Pinia, Tailwind CSS |
+| PDF | barryvdh/laravel-dompdf |
+| Excel | maatwebsite/excel 3.1 |
+| Testing | PHPUnit 11 |
+| Architecture | l5-modular (artem-schander) |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Architecture
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+Multi-tenant by `school_id`. Every request authenticated via JWT carries `school_id` and `role` in the token payload. `SchoolTenantMiddleware` injects the school into the app container and all models enforce a global scope on `school_id` — no cross-school data leakage is possible at the query level.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```
+app/
+  Http/
+    Middleware/
+      SchoolTenantMiddleware.php   # injects school from JWT
+      RoleMiddleware.php           # enforces role:director,secretary etc.
+  Modules/
+    Common/        # Auth (login, logout, refresh, profile)
+    School/        # Staff, Subjects, Leaves
+    Enrollment/    # Academic Years, Students, Enrollments
+    Academic/      # Classes, Rooms, Timetable
+    Finance/       # Fee Structures, Payments, PDF Receipts, Excel Export
+    Attendance/    # Roll call, Reports, At-risk alerts
+    Grades/        # Exam Types, Exams, Grades, Report Cards
+    Library/       # Books, Loans, Reservations
+    Parent/        # Parent portal + director management
+    Communication/ # (roadmap)
+```
 
-## Laravel Sponsors
+Each module owns its own `Controllers/`, `Models/`, `Services/`, `routes/api.php`, and `resources/lang/{ar,fr,en}/`.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+---
 
-### Premium Partners
+## Roles
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+| Role | Description |
+|---|---|
+| `director` | Full access to all school data |
+| `secretary` | Enrollment, attendance, staff read, parent management |
+| `cashier` | Payments only |
+| `teacher` | Classes, timetable, attendance roll-call, grade entry |
+| `parent` | Read-only portal: children's grades, attendance, timetable, payments |
+| `student` | (reserved) |
 
-## Contributing
+---
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## API Overview
 
-## Code of Conduct
+All endpoints are under `/api/v1/` and require `Authorization: Bearer <jwt>` unless noted.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### Auth — `/api/v1/auth/`
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `login` | Returns JWT token |
+| POST | `refresh` | Rotate token |
+| POST | `logout` | Invalidate token |
+| GET | `me` | Authenticated user profile |
+| PUT | `profile` | Update own profile |
+| POST | `change-password` | Change own password |
 
-## Security Vulnerabilities
+### Academic Years
+| Method | Endpoint | Role |
+|---|---|---|
+| GET | `academic-years` | all |
+| POST | `academic-years` | director |
+| PATCH | `academic-years/{id}/set-current` | director |
+| PUT | `academic-years/{id}` | director |
+| DELETE | `academic-years/{id}` | director |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Students & Enrollments
+| Method | Endpoint | Role |
+|---|---|---|
+| GET/POST | `students` | director, secretary |
+| GET/PUT/DELETE | `students/{id}` | director, secretary |
+| GET/POST | `enrollments` | director, secretary |
+| PATCH | `enrollments/{id}/status` | director, secretary |
+
+### Classes
+| Method | Endpoint | Role |
+|---|---|---|
+| GET/POST | `classes` | director, secretary |
+| GET/PUT/DELETE | `classes/{id}` | director |
+| GET | `classes/{id}/students` | director, secretary, teacher |
+| POST | `classes/{id}/students` | director, secretary |
+| DELETE | `classes/{id}/students/{studentId}` | director, secretary |
+| GET | `students/unassigned` | director, secretary |
+
+### Rooms & Timetable
+| Method | Endpoint | Role |
+|---|---|---|
+| GET | `rooms`, `rooms/{id}` | director, secretary, teacher |
+| POST/PUT/DELETE | `rooms` | director |
+| GET/POST/DELETE | `rooms/{id}/bookings` | director, secretary, teacher |
+| GET | `timetable`, `timetable/{id}` | director, secretary, teacher |
+| POST/PUT/DELETE | `timetable/{id}` | director, secretary |
+| POST | `timetable/conflicts` | director, secretary, teacher |
+| GET | `timetable/export/pdf` | director, secretary, teacher |
+
+### Attendance
+| Method | Endpoint | Role |
+|---|---|---|
+| POST | `attendance/slots/{slotId}/roll-call` | director, secretary, teacher |
+| GET | `attendance/slots/{slotId}` | director, secretary, teacher |
+| GET | `attendance/students/{studentId}` | director, secretary, teacher |
+| PATCH | `attendance/{id}/justify` | director, secretary |
+| GET | `attendance/reports` | director, secretary |
+| GET | `attendance/at-risk` | director, secretary |
+
+### Finance
+| Method | Endpoint | Role |
+|---|---|---|
+| GET/POST | `fee-structures` | director, cashier |
+| GET/PUT/DELETE | `fee-structures/{id}` | director, cashier |
+| GET/POST | `payments` | director, cashier |
+| GET/PUT/DELETE | `payments/{id}` | director, cashier |
+| POST | `payments/{id}/record` | director, cashier |
+| PATCH | `payments/mark-overdue` | director |
+| GET | `payments/stats` | director |
+| GET | `payments/export` | director |
+| GET | `payments/{id}/receipt` | director, cashier (PDF) |
+
+### Staff & Subjects
+| Method | Endpoint | Role |
+|---|---|---|
+| GET/POST | `staff` | director |
+| GET/PUT/DELETE | `staff/{id}` | director |
+| GET/POST | `subjects` | director |
+| GET/PUT/DELETE | `subjects/{id}` | director |
+| GET/POST | `staff/{id}/leaves` | director, teacher (own) |
+| PATCH | `staff/{id}/leaves/{leaveId}/review` | director |
+
+### Grades & Report Cards
+| Method | Endpoint | Role |
+|---|---|---|
+| GET/POST | `exam-types` | director |
+| GET/POST | `exams` | director, teacher |
+| GET/PUT/DELETE | `exams/{id}` | director, teacher |
+| POST | `grades/batch` | director, teacher |
+| GET | `grades/student/{id}` | director, teacher |
+| POST | `report-cards/generate` | director |
+| GET | `report-cards/{id}/pdf` | director |
+
+### Library
+| Method | Endpoint | Role |
+|---|---|---|
+| GET/POST | `books` | director, secretary, teacher |
+| GET/PUT/DELETE | `books/{id}` | director |
+| GET/POST | `loans` | director, secretary |
+| PATCH | `loans/{id}/return` | director, secretary |
+| GET/POST | `reservations` | director, secretary |
+| PATCH | `reservations/{id}/cancel` | director, secretary |
+
+### Parent Portal
+| Method | Endpoint | Role |
+|---|---|---|
+| GET | `parent/children` | parent |
+| GET | `parent/children/{id}/grades` | parent |
+| GET | `parent/children/{id}/attendance` | parent |
+| GET | `parent/children/{id}/timetable` | parent |
+| GET | `parent/children/{id}/payments` | parent |
+| GET | `parent/children/{id}/report-cards` | parent |
+| GET | `parent/children/{id}/report-cards/{rcId}/pdf` | parent |
+| GET | `parents` | director, secretary |
+| GET/POST | `students/{id}/parents` | director, secretary |
+| DELETE | `students/{id}/parents/{parentId}` | director, secretary |
+
+---
+
+## Local Setup
+
+**Requirements:** PHP 8.2+, MySQL 8.4, Node 18+, Composer
+
+```bash
+# 1. Install dependencies
+composer install
+npm install
+
+# 2. Configure environment
+cp .env.example .env
+php artisan key:generate
+php artisan jwt:secret
+
+# 3. Edit .env — set DB_DATABASE, DB_USERNAME, DB_PASSWORD
+
+# 4. Run migrations and seed
+php artisan migrate
+php artisan db:seed
+
+# 5. Start dev servers (backend + frontend in parallel)
+composer run dev
+```
+
+The seeder creates a test school and a director account:
+- Email: `director@ecole-test.tn`
+- Password: `password123`
+
+---
+
+## Running Tests
+
+Tests use SQLite in-memory — no separate database needed.
+
+```bash
+php artisan test
+```
+
+Test suite: **15 test files** across all modules, covering CRUD, role enforcement, multi-tenancy isolation, validation, and business logic (enrollment duplicates, loan availability, report card publishing, etc.).
+
+---
+
+## Roadmap
+
+| Stage | Status |
+|---|---|
+| 1–2. Skeleton + JWT Auth | ✅ Done |
+| 3. Enrollment (Academic Years, Students) | ✅ Done |
+| 4. Finance (Fees, Payments, PDF, Excel) | ✅ Done |
+| 5–6. Frontend Vue 3 SPA | ✅ Done |
+| 7. PDF Payment Receipts | ✅ Done |
+| 8. Staff Accounts (cashier/secretary) | ✅ Done |
+| 9. Academic (Classes, Sections) | ✅ Done |
+| 10. Staff Module (Subjects, Profiles, Leaves) | ✅ Done |
+| 11. Timetable Module | ✅ Done |
+| 12. Attendance Module | ✅ Done |
+| 13. Grades & Report Cards | ✅ Done |
+| 14. Library Module | ✅ Done |
+| 15. Parent Portal | ✅ Done |
+| 16. Communication (internal messaging, WhatsApp alerts) | Backlog |
+| 17. Advanced Dashboards & Reporting | Backlog |
+
+### Out of scope (Phase 1)
+- Payroll / full HR module
+- General ledger / accounting
+- E-learning / LMS
+- Native mobile app (iOS/Android)
+
+---
+
+## Market Context
+
+MadraSa targets **owner-operated private primary schools in Tunisia** (120–300 students). Pricing is flat-fee by student band:
+
+| Tier | Band | Monthly (TND) |
+|---|---|---|
+| Starter | 1–120 students | 180 |
+| Growth | 121–350 students | 350 |
+| Scale | 351–700 students | 580 |
+| Group | 700+ / multi-branch | Custom |
+
+Key differentiators: local compliance (Tunisian tax receipts, Arabic report cards, Ministry calendar), WhatsApp-native parent notifications, and a mobile-first director interface.
+
+---
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Proprietary — all rights reserved.
