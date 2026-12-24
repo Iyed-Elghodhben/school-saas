@@ -182,8 +182,31 @@ class PaymentService
 
     public function markOverduePayments(): int
     {
-        $payments = Payment::withoutGlobalScope('school')
-            ->where('school_id', app('current_school_id'))
+        return $this->markOverdue(
+            Payment::withoutGlobalScope('school')->where('school_id', app('current_school_id'))
+        );
+    }
+
+    /**
+     * Cross-tenant variant for the nightly scheduler (no bound school). Fires a
+     * PaymentOverdue event per affected payment just like the per-tenant path,
+     * so overdue notifications go out from the scheduled run too.
+     */
+    public function markOverduePaymentsForAllSchools(): int
+    {
+        return $this->markOverdue(Payment::withoutGlobalScope('school'));
+    }
+
+    /**
+     * Flip the pending/partial, past-due payments matched by $query to overdue,
+     * dispatching PaymentOverdue for each. Shared by the per-tenant and
+     * cross-tenant entry points.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder<Payment> $query
+     */
+    private function markOverdue($query): int
+    {
+        $payments = $query
             ->whereIn('status', ['pending', 'partial'])
             ->where('due_date', '<', now()->toDateString())
             ->get();
