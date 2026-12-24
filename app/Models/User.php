@@ -93,6 +93,7 @@ class User extends Authenticatable implements JWTSubject
     }
 
     // Role helpers
+    public function isSuperAdmin(): bool { return $this->role === 'super_admin'; }
     public function isDirector(): bool  { return $this->role === 'director'; }
     public function isTeacher(): bool   { return $this->role === 'teacher'; }
     public function isParent(): bool    { return $this->role === 'parent'; }
