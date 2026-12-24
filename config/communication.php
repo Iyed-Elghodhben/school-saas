@@ -33,8 +33,16 @@ return [
     'whatsapp' => [
         'enabled'  => env('WHATSAPP_ENABLED', false),
         'driver'   => env('WHATSAPP_DRIVER', 'log'),
-        'token'    => env('WHATSAPP_TOKEN'),
-        'phone_id' => env('WHATSAPP_PHONE_ID'),
+
+        // Meta WhatsApp Cloud API
+        'token'       => env('WHATSAPP_TOKEN'),
+        'phone_id'    => env('WHATSAPP_PHONE_ID'),
+        'api_version' => env('WHATSAPP_API_VERSION', 'v21.0'),
+        'base_url'    => env('WHATSAPP_BASE_URL', 'https://graph.facebook.com'),
+
+        // Default country code used to normalise local numbers to E.164
+        // (Tunisia = 216). Numbers already in international form are kept as-is.
+        'default_country_code' => env('WHATSAPP_DEFAULT_COUNTRY_CODE', '216'),
     ],
 
 ];

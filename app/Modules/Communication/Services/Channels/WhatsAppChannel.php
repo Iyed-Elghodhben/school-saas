@@ -3,6 +3,7 @@
 namespace App\Modules\Communication\Services\Channels;
 
 use App\Models\User;
+use App\Modules\Communication\Jobs\SendWhatsAppMessage;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -46,17 +47,11 @@ class WhatsAppChannel implements NotificationChannel
     }
 
     /**
-     * Meta WhatsApp Cloud API. Intentionally not implemented until real
-     * credentials exist; logged as a warning so a misconfiguration is visible
-     * rather than silently swallowed.
+     * Meta WhatsApp Cloud API — the actual HTTP call runs in a queue job so a
+     * bulk send never blocks the caller and each message gets isolated retries.
      */
     private function sendViaMeta(User $user, string $type, string $message): void
     {
-        Log::warning('[whatsapp:meta] driver selected but not yet wired', [
-            'to'   => $user->phone,
-            'type' => $type,
-        ]);
-        // TODO(phase-1b): dispatch SendWhatsAppMessage job → Meta Cloud API
-        // using config('communication.whatsapp.token' / '.phone_id').
+        SendWhatsAppMessage::dispatch($user->phone, $message);
     }
 }
