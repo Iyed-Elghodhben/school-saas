@@ -26,6 +26,11 @@ class UserFactory extends Factory
         ];
     }
 
+    public function superAdmin(): static
+    {
+        return $this->state(['role' => 'super_admin', 'school_id' => null]);
+    }
+
     public function director(): static
     {
         return $this->state(['role' => 'director']);
