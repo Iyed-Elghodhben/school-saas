@@ -2,6 +2,7 @@
 
 namespace App\Modules\Grades\Services;
 
+use App\Modules\Grades\Events\ReportCardPublished;
 use App\Modules\Grades\Models\Exam;
 use App\Modules\Grades\Models\ExamType;
 use App\Modules\Grades\Models\Grade;
@@ -185,6 +186,7 @@ class GradesService
     public function publishReportCard(ReportCard $card): ReportCard
     {
         $card->update(['published_at' => now()]);
+        ReportCardPublished::dispatch($card);
         return $card->fresh();
     }
 

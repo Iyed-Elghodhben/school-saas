@@ -3,6 +3,7 @@
 namespace App\Modules\Attendance\Services;
 
 use App\Modules\Attendance\Models\Attendance;
+use App\Modules\Attendance\Events\StudentMarkedAbsent;
 use App\Modules\Academic\Models\TimetableSlot;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as BaseCollection;
@@ -37,6 +38,12 @@ class AttendanceService
             ['timetable_slot_id', 'student_id', 'date'],
             ['status', 'justified', 'reason', 'updated_at']
         );
+
+        foreach ($records as $r) {
+            if (($r['status'] ?? null) === 'absent') {
+                StudentMarkedAbsent::dispatch($schoolId, (int) $r['student_id'], $date);
+            }
+        }
     }
 
     /**
