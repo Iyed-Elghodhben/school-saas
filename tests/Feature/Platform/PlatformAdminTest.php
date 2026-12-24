@@ -100,4 +100,11 @@ class PlatformAdminTest extends TestCase
             ->assertJsonPath('data.mrr', 760)
             ->assertJsonPath('data.active_schools', 2);
     }
+
+    public function test_expire_trials_is_scheduled_daily(): void
+    {
+        $this->artisan('schedule:list')
+            ->expectsOutputToContain('platform:expire-trials')
+            ->assertSuccessful();
+    }
 }
