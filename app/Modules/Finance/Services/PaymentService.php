@@ -3,6 +3,7 @@
 namespace App\Modules\Finance\Services;
 
 use App\Modules\Enrollment\Models\Enrollment;
+use App\Modules\Finance\Events\PaymentOverdue;
 use App\Modules\Finance\Models\FeeStructure;
 use App\Modules\Finance\Models\Payment;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -181,11 +182,18 @@ class PaymentService
 
     public function markOverduePayments(): int
     {
-        return Payment::withoutGlobalScope('school')
+        $payments = Payment::withoutGlobalScope('school')
             ->where('school_id', app('current_school_id'))
             ->whereIn('status', ['pending', 'partial'])
             ->where('due_date', '<', now()->toDateString())
-            ->update(['status' => 'overdue']);
+            ->get();
+
+        foreach ($payments as $payment) {
+            $payment->update(['status' => 'overdue']);
+            PaymentOverdue::dispatch($payment);
+        }
+
+        return $payments->count();
     }
 
     public function listOverduePayments(): LengthAwarePaginator

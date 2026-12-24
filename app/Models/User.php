@@ -32,6 +32,7 @@ class User extends Authenticatable implements JWTSubject
         'role',
         'status',
         'password',
+        'whatsapp_opt_out',
     ];
 
     protected $hidden = [
@@ -44,6 +45,7 @@ class User extends Authenticatable implements JWTSubject
         return [
             'email_verified_at' => 'datetime',
             'password'          => 'hashed',
+            'whatsapp_opt_out'  => 'boolean',
         ];
     }
 
